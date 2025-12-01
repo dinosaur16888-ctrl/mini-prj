@@ -1,0 +1,102 @@
+name: C Build & Test (Simple)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 步驟 1: 取得 repo 中的程式碼
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    # 安裝 gcc
+    - name: Install build tools
+      run: sudo apt-get install -y build-essential
+
+    # 步驟 2: 編譯 encoder.c
+    - name: Build encoder
+      run: gcc encoder.c -o encoder.exe
+
+    # 步驟 3: 上傳 encoder.exe
+    - name: Upload encoder.exe
+      uses: actions/upload-artifact@v4
+      with:
+        name: encoder-exe
+        path: encoder.exe
+
+    # 步驟 4: 編譯 decoder.c
+    - name: Build decoder
+      run: gcc decoder.c -o decoder.exe
+
+    # 步驟 5: 上傳 decoder.exe
+    - name: Upload decoder.exe
+      uses: actions/upload-artifact@v4
+      with:
+        name: decoder-exe
+        path: decoder.exe
+
+    # 步驟 6: 執行 encoder
+    - name: Run encoder
+      run: |
+        chmod +x encoder.exe
+        ./encoder.exe test_input_simple.txt \
+          test_encoded-simple.bin \
+          test_codebook-simple.csv \
+          test_encoder-simple.log
+
+    # 步驟 7~9: 上傳 encoder 的輸出檔案
+    - name: Upload encoded bin
+      uses: actions/upload-artifact@v4
+      with:
+        name: encoded-bin
+        path: test_encoded-simple.bin
+
+    - name: Upload codebook csv
+      uses: actions/upload-artifact@v4
+      with:
+        name: codebook-csv
+        path: test_codebook-simple.csv
+
+    - name: Upload encoder log
+      uses: actions/upload-artifact@v4
+      with:
+        name: encoder-log
+        path: test_encoder-simple.log
+
+    # 步驟 10: 執行 decoder
+    - name: Run decoder
+      run: |
+        chmod +x decoder.exe
+        ./decoder.exe test_encoded-simple.bin \
+          test_codebook-simple.csv \
+          test_output-simple.txt \
+          test_decoder-simple.log
+
+    # 步驟 11~12: 上傳 decoder 的輸出檔案
+    - name: Upload output text
+      uses: actions/upload-artifact@v4
+      with:
+        name: output-text
+        path: test_output-simple.txt
+
+    - name: Upload decoder log
+      uses: actions/upload-artifact@v4
+      with:
+        name: decoder-log
+        path: test_decoder-simple.log
+
+    # 步驟 13: 使用 diff 比對 input vs output
+    - name: Compare input and output
+      run: |
+        if diff test_input_simple.txt test_output-simple.txt; then
+          echo "OK: input and output are identical."
+        else
+          echo "ERROR: input and output differ!"
+          exit 1
+        fi
+
